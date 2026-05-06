@@ -1,0 +1,67 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("client")
+  company   String?
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  modules  ClientModule[]
+  content  ModuleContent[]
+  metrics  Metric[]
+}
+
+model ClientModule {
+  id        Int     @id @default(autoincrement())
+  clientId  Int
+  moduleSlug String
+  isEnabled Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, moduleSlug])
+}
+
+model ModuleContent {
+  id         Int      @id @default(autoincrement())
+  clientId   Int
+  moduleSlug String
+  contentKey String
+  contentVal String?
+  updatedAt  DateTime @updatedAt
+
+  client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, moduleSlug, contentKey])
+}
+
+model Metric {
+  id          Int      @id @default(autoincrement())
+  clientId    Int
+  periodLabel String
+  platform    String
+  impressions Int?
+  clicks      Int?
+  spend       Float?
+  leads       Int?
+  conversions Int?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  client User @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
